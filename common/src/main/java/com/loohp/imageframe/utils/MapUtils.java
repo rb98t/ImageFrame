@@ -478,26 +478,35 @@ public class MapUtils {
     }
 
     public static Future<Boolean> canViewMap(Player player, MapView mapView) {
-        return Scheduler.callSyncMethod(ImageFrame.plugin, () -> {
-            if (NMS.getInstance().getViewers(mapView).contains(player)) {
-                return true;
-            }
-            ImageMap imageMap = ImageFrame.imageMapManager.getFromMapView(mapView);
-            if (imageMap == null) {
-                return false;
-            }
-            InventoryView inventoryView = player.getOpenInventory();
-            for (Iterator<ItemStack> itr = Iterators.concat(inventoryView.getTopInventory().iterator(), inventoryView.getBottomInventory().iterator()); itr.hasNext();) {
-                ItemStack itemStack = itr.next();
-                if (CombinedMapItemHandler.isCombinedMaps(itemStack)) {
-                    CombinedMapItemInfo info = NMS.getInstance().getCombinedMapItemInfo(itemStack);
-                    if (imageMap.getImageIndex() == info.getImageMapIndex()) {
-                        return true;
+        java.util.concurrent.CompletableFuture<Boolean> future = new java.util.concurrent.CompletableFuture<>();
+        Scheduler.executeOrScheduleSync(ImageFrame.plugin, () -> {
+            try {
+                if (NMS.getInstance().getViewers(mapView).contains(player)) {
+                    future.complete(true);
+                    return;
+                }
+                ImageMap imageMap = ImageFrame.imageMapManager.getFromMapView(mapView);
+                if (imageMap == null) {
+                    future.complete(false);
+                    return;
+                }
+                InventoryView inventoryView = player.getOpenInventory();
+                for (Iterator<ItemStack> itr = Iterators.concat(inventoryView.getTopInventory().iterator(), inventoryView.getBottomInventory().iterator()); itr.hasNext();) {
+                    ItemStack itemStack = itr.next();
+                    if (CombinedMapItemHandler.isCombinedMaps(itemStack)) {
+                        CombinedMapItemInfo info = NMS.getInstance().getCombinedMapItemInfo(itemStack);
+                        if (imageMap.getImageIndex() == info.getImageMapIndex()) {
+                            future.complete(true);
+                            return;
+                        }
                     }
                 }
+                future.complete(false);
+            } catch (Throwable t) {
+                future.completeExceptionally(t);
             }
-            return false;
-        });
+        }, player);
+        return future;
     }
 
 }

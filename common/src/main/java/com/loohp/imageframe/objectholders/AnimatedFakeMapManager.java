@@ -82,9 +82,11 @@ public class AnimatedFakeMapManager implements Listener, Runnable {
         if (ModernEventsUtils.modernEventsExists()) {
             Bukkit.getPluginManager().registerEvents(new ModernEvents(), ImageFrame.plugin);
         }
-        for (World world : Bukkit.getWorlds()) {
-            for (Entity entity : world.getEntities()) {
-                Scheduler.executeOrScheduleSync(ImageFrame.plugin, () -> handleEntity(entity), entity);
+        if (!(Scheduler.getPlatform() instanceof FoliaScheduler)) {
+            for (World world : Bukkit.getWorlds()) {
+                for (Entity entity : world.getEntities()) {
+                    Scheduler.executeOrScheduleSync(ImageFrame.plugin, () -> handleEntity(entity), entity);
+                }
             }
         }
         for (Player player : Bukkit.getOnlinePlayers()) {
